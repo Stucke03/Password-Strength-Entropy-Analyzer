@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Password Strength &amp; Entropy Analyzer</title>
+  <meta name="description" content="Real-time crack-time estimator, breached-pattern checker, token anatomy, and zxcvbn-style feedback running 100% locally in your browser." />
+  <meta property="og:title" content="Password Strength &amp; Entropy Analyzer" />
+  <meta property="og:description" content="Inspect realistic password entropy, pattern vulnerabilities, and crack-time estimates across 5 attacker threat models." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a class="brand" href="./">
+          <svg class="brand-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <span>EntropyLab</span>
+        </a>
+        <span class="privacy-note" title="All analysis runs locally in your browser via JavaScript">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          100% Local Analysis
+        </span>
+      </div>
+
+      <div class="header-actions">
+        <a class="header-link" href="https://github.com/Stucke03/Password-Strength-Entropy-Analyzer" target="_blank" rel="noopener noreferrer">
+          GitHub &nearr;
+        </a>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark mode" aria-pressed="false">
+          <span aria-hidden="true">◐</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero-intro">
+      <h1>Password Strength &amp; Entropy Analyzer</h1>
+      <p class="subtitle">
+        Real-time crack-time estimator, breached-pattern detector, and zxcvbn-style token analysis in the browser. Nothing you type leaves your device.
+      </p>
+    </section>
+
+    <section class="analyzer-card input-section" aria-label="Password Input">
+      <div class="input-header">
+        <label for="password-input" class="input-label">Test a password or passphrase</label>
+        <div class="generator-actions">
+          <button id="gen-passphrase-btn" class="chip-btn" type="button">Generate Passphrase</button>
+          <button id="gen-random-btn" class="chip-btn" type="button">Generate Random</button>
+        </div>
+      </div>
+
+      <div class="password-field-wrap">
+        <input
+          id="password-input"
+          class="password-input"
+          type="password"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="Type a password to analyze..."
+          aria-describedby="strength-summary"
+        />
+        <div class="input-controls">
+          <button id="toggle-visibility-btn" class="field-btn" type="button" aria-label="Show password" aria-pressed="false">
+            Show
+          </button>
+          <button id="copy-password-btn" class="field-btn" type="button" aria-label="Copy password" disabled>
+            Copy
+          </button>
+          <button id="clear-password-btn" class="field-btn" type="button" aria-label="Clear password" disabled>
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="strength-meter-block" id="strength-summary" aria-live="polite">
+        <div class="meter-bars" role="img" aria-label="Password strength meter">
+          <span class="meter-seg" data-seg="0"></span>
+          <span class="meter-seg" data-seg="1"></span>
+          <span class="meter-seg" data-seg="2"></span>
+          <span class="meter-seg" data-seg="3"></span>
+          <span class="meter-seg" data-seg="4"></span>
+        </div>
+        <div class="meter-meta">
+          <div class="score-readout">
+            <span id="score-badge" class="score-badge score-empty">Empty</span>
+            <span id="score-numeric" class="mono-muted">0 / 4</span>
+          </div>
+          <div class="guess-readout">
+            <span id="guesses-display" class="mono-muted">0 guesses</span>
+            <span class="divider-dot" aria-hidden="true">&middot;</span>
+            <span id="length-display" class="mono-muted">0 chars</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="presets-row">
+        <span class="presets-label">Try examples:</span>
+        <button class="preset-btn" type="button" data-preset="P@ssw0rd1!">P@ssw0rd1!</button>
+        <button class="preset-btn" type="button" data-preset="qwerty12345">qwerty12345</button>
+        <button class="preset-btn" type="button" data-preset="dragon1998">dragon1998</button>
+        <button class="preset-btn" type="button" data-preset="correct-horse-battery-staple">correct-horse-battery-staple</button>
+        <button class="preset-btn" type="button" data-preset="7k!mP9#vQ2$xL8@n">7k!mP9#vQ2$xL8@n</button>
+      </div>
+    </section>
+
+    <div class="analysis-grid">
+      <!-- Left Column: Pattern Anatomy & Entropy Comparison -->
+      <div class="grid-col">
+        <section class="analyzer-card" aria-labelledby="anatomy-heading">
+          <div class="card-head">
+            <h2 id="anatomy-heading">Pattern Anatomy</h2>
+            <span id="breached-indicator" class="status-tag" hidden>Breached Corpus Match</span>
+          </div>
+          <p class="card-desc">
+            Optimal segmentation into dictionary words, l33t substitutions, keyboard walks, sequences, dates, and unpatterned characters.
+          </p>
+
+          <div id="token-strip" class="token-strip" aria-live="polite">
+            <span class="empty-hint">Enter a password to inspect its structural tokens.</span>
+          </div>
+
+          <div id="token-table-wrap" class="token-list" aria-live="polite"></div>
+        </section>
+
+        <section class="analyzer-card" aria-labelledby="entropy-heading">
+          <div class="card-head">
+            <h2 id="entropy-heading">Entropy Comparison</h2>
+            <span id="charset-pool-badge" class="mono-muted">Pool: 0</span>
+          </div>
+          <p class="card-desc">
+            Naive entropy assumes uniform randomness across the character pool. Realistic entropy accounts for predictable patterns attackers try first.
+          </p>
+
+          <div class="entropy-bars">
+            <div class="entropy-row">
+              <div class="entropy-row-head">
+                <span>Realistic (Pattern-Aware)</span>
+                <strong id="effective-entropy-val" class="mono-val">0.0 bits</strong>
+              </div>
+              <div class="progress-track">
+                <div id="effective-entropy-bar" class="progress-fill fill-effective" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="entropy-row">
+              <div class="entropy-row-head">
+                <span>Naive (Charset Pool &times; Length)</span>
+                <strong id="naive-entropy-val" class="mono-val">0.0 bits</strong>
+              </div>
+              <div class="progress-track">
+                <div id="naive-entropy-bar" class="progress-fill fill-naive" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="char-classes" aria-label="Character composition">
+            <span class="class-pill" id="cls-lower">a–z: <strong>0</strong></span>
+            <span class="class-pill" id="cls-upper">A–Z: <strong>0</strong></span>
+            <span class="class-pill" id="cls-digits">0–9: <strong>0</strong></span>
+            <span class="class-pill" id="cls-symbols">Symbols: <strong>0</strong></span>
+            <span class="class-pill" id="cls-unique">Unique: <strong>0</strong></span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Crack-Time Estimator & zxcvbn Feedback -->
+      <div class="grid-col">
+        <section class="analyzer-card" aria-labelledby="crack-heading">
+          <div class="card-head">
+            <h2 id="crack-heading">Crack-Time Estimator</h2>
+            <span class="mono-muted">5 Threat Models</span>
+          </div>
+          <p class="card-desc">
+            Estimated time for an attacker to exhaust the pattern-aware search space under different hashing and rate-limiting defenses.
+          </p>
+
+          <div id="crack-times-list" class="crack-list" aria-live="polite">
+            <div class="crack-row placeholder">
+              <span>Enter a password to calculate crack times across online and offline attack scenarios.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="analyzer-card" aria-labelledby="feedback-heading">
+          <div class="card-head">
+            <h2 id="feedback-heading">zxcvbn-Style Feedback</h2>
+          </div>
+
+          <div id="feedback-warning" class="feedback-warning" hidden></div>
+          <ul id="feedback-suggestions" class="feedback-list">
+            <li>Type or paste a password above—or try a preset—to inspect its real-time entropy, pattern anatomy, and crack-time estimates.</li>
+          </ul>
+
+          <div class="hibp-box">
+            <div class="hibp-header">
+              <div>
+                <strong>Live Breach Check (Opt-In)</strong>
+                <p class="hibp-sub">Uses k-Anonymity: only the first 5 characters of your SHA-1 hash are sent to Have I Been Pwned.</p>
+              </div>
+              <button id="hibp-check-btn" class="chip-btn" type="button" disabled>Check HIBP</button>
+            </div>
+            <p id="hibp-result" class="hibp-result" hidden aria-live="polite"></p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Built by <a href="https://stucke03.github.io/Portfolio/" target="_blank" rel="noopener noreferrer">Nathan Stucke</a></span>
+      <a href="https://github.com/Stucke03/Password-Strength-Entropy-Analyzer" target="_blank" rel="noopener noreferrer">Source Code</a>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
